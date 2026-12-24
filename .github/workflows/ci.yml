@@ -139,8 +139,24 @@ jobs:
             alasio_speedup/pyproject.toml
             .github/requirements/all/${{ matrix.python }}.txt
 
+      # Keep traceback filenames within Rich's output width.
+      - name: Prepare a short workspace and Android Platform Tools
+        run: |
+          root=$(mktemp -d /tmp/a.XXXXXX)
+          ditto "$GITHUB_WORKSPACE" "$root/src"
+          echo "CI_ROOT=$root/src" >> "$GITHUB_ENV"
+          cd "$root"
+          curl --fail --show-error --silent --location --retry 3 --max-time 480 \
+            -o tools.zip https://dl.google.com/android/repository/platform-tools_r37.0.3-darwin.zip
+          echo 'df21339b9371fef9b19264404338dc686f59a88a1dce634b963da344909001d6  tools.zip' | shasum -a 256 -c -
+          unzip -q tools.zip
+          ./platform-tools/adb version
+          echo "$root/platform-tools" >> "$GITHUB_PATH"
+
       - name: Create venv
-        run: uv venv --python "${{ matrix.python }}" .venv
+        run: |
+          cd "$CI_ROOT"
+          uv venv --python "${{ matrix.python }}" .venv
 
       # The versions come from the committed lock file (pinned and compiled
       # universal for this python version). py38deps is the backport index of
@@ -148,6 +164,7 @@ jobs:
       # and the flags are also passed explicitly.
       - name: Install dependencies
         run: |
+          cd "$CI_ROOT"
           uv pip install --python .venv \
             --no-deps \
             --index-url https://pypi.org/simple \
@@ -164,6 +181,7 @@ jobs:
       - name: Install the prebuilt libraries into site-packages
         shell: bash
         run: |
+          cd "$CI_ROOT"
           package=$(uv run --no-project --python .venv python -c 'import sysconfig, os; print(os.path.join(sysconfig.get_paths()["purelib"], "alasio_speedup").replace("\\", "/"))')
           test -f "$package/__init__.py"
           shopt -s nullglob
@@ -175,6 +193,7 @@ jobs:
       # copy next to it is a different package and says nothing about the tests
       - name: Verify the accelerator libraries
         run: |
+          cd "$CI_ROOT"
           uv run --no-project --python .venv python - <<'PY'
           from alasio.speedup import ERRORS, accelerator
           for name in ('bit2', 'pathcomb'):
@@ -186,6 +205,7 @@ jobs:
       # the matrix is meant to surface all platform issues in a single run
       - name: Speedup tests
         run: |
+          cd "$CI_ROOT"
           uv run --no-project --python .venv python -m pytest tests_speedup -q \
             --continue-on-collection-errors
 
@@ -195,6 +215,7 @@ jobs:
       - name: Alasio tests
         timeout-minutes: 20
         run: |
+          cd "$CI_ROOT"
           uv run --no-project --python .venv python -m pytest tests -q \
             --continue-on-collection-errors \
             -o faulthandler_timeout=180
@@ -235,8 +256,24 @@ jobs:
             alasio_speedup/pyproject.toml
             .github/requirements/all/${{ matrix.python }}.minimum.txt
 
+      # Keep traceback filenames within Rich's output width.
+      - name: Prepare a short workspace and Android Platform Tools
+        run: |
+          root=$(mktemp -d /tmp/a.XXXXXX)
+          ditto "$GITHUB_WORKSPACE" "$root/src"
+          echo "CI_ROOT=$root/src" >> "$GITHUB_ENV"
+          cd "$root"
+          curl --fail --show-error --silent --location --retry 3 --max-time 480 \
+            -o tools.zip https://dl.google.com/android/repository/platform-tools_r37.0.3-darwin.zip
+          echo 'df21339b9371fef9b19264404338dc686f59a88a1dce634b963da344909001d6  tools.zip' | shasum -a 256 -c -
+          unzip -q tools.zip
+          ./platform-tools/adb version
+          echo "$root/platform-tools" >> "$GITHUB_PATH"
+
       - name: Create venv
-        run: uv venv --python "${{ matrix.python }}" .venv
+        run: |
+          cd "$CI_ROOT"
+          uv venv --python "${{ matrix.python }}" .venv
 
       # The minimum lock is compiled with --resolution lowest-direct: the
       # lowest version of every declared dependency and the highest compatible
@@ -246,6 +283,7 @@ jobs:
       # build at all. The backport index supplies what dropped python 3.8.
       - name: Install dependencies at their lowest version
         run: |
+          cd "$CI_ROOT"
           uv pip install --python .venv \
             --no-deps \
             --index-url https://pypi.org/simple \
@@ -257,6 +295,7 @@ jobs:
       - name: Install the prebuilt libraries into site-packages
         shell: bash
         run: |
+          cd "$CI_ROOT"
           package=$(uv run --no-project --python .venv python -c 'import sysconfig, os; print(os.path.join(sysconfig.get_paths()["purelib"], "alasio_speedup").replace("\\", "/"))')
           test -f "$package/__init__.py"
           shopt -s nullglob
@@ -266,6 +305,7 @@ jobs:
 
       - name: Verify the accelerator libraries
         run: |
+          cd "$CI_ROOT"
           uv run --no-project --python .venv python - <<'PY'
           from alasio.speedup import ERRORS, accelerator
           for name in ('bit2', 'pathcomb'):
@@ -276,6 +316,7 @@ jobs:
       - name: Alasio tests
         timeout-minutes: 20
         run: |
+          cd "$CI_ROOT"
           uv run --no-project --python .venv python -m pytest tests -q \
             --continue-on-collection-errors \
             -o faulthandler_timeout=180
@@ -283,4 +324,6 @@ jobs:
       # the log of the run records which versions "minimum" meant for this commit
       - name: Resolved versions
         if: always()
-        run: uv pip list --python .venv
+        run: |
+          cd "$CI_ROOT"
+          uv pip list --python .venv

@@ -16,6 +16,12 @@ defaults:
     shell: bash
 
 env:
+  # Stop stalled Git transports so checkout can retry.
+  GIT_HTTP_LOW_SPEED_LIMIT: "1024"
+  GIT_HTTP_LOW_SPEED_TIME: "45"
+  GIT_CONFIG_COUNT: "1"
+  GIT_CONFIG_KEY_0: http.version
+  GIT_CONFIG_VALUE_0: HTTP/1.1
   PYTHONUTF8: "1"
   PY38DEPS_INDEX: https://py38deps.github.io/py38deps/simple/
   UV_INDEX_STRATEGY: unsafe-best-match
@@ -37,6 +43,8 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+          # Split large binary objects into a second fetch.
+          filter: blob:limit=128k
           fetch-depth: 1
 
       - name: Verify Apple Silicon runner
@@ -46,6 +54,19 @@ jobs:
           test "$RUNNER_OS" = macOS
           test "$RUNNER_ARCH" = ARM64
           xcodebuild -version
+
+      - name: Verify native compiler with preinstalled Python
+        run: |
+          work=$(mktemp -d)
+          cp -R alasio_speedup "$work/"
+          cd "$work"
+          python3 --version
+          python3 -m alasio_speedup.build
+          python3 - <<'PYTHON'
+          from alasio_speedup import bit2, pathcomb
+          assert bit2.check() and pathcomb.check()
+          print('Native Alasio accelerators OK')
+          PYTHON
 
       - uses: astral-sh/setup-uv@v10.3.0
         with:
@@ -98,6 +119,7 @@ jobs:
           # those 12 tests fail with a missing sha1. The repository is small
           # (a few MB packed), the full history costs nothing to fetch.
           persist-credentials: false
+          filter: blob:limit=128k
           fetch-depth: 0
 
       - uses: actions/download-artifact@v8.0.2
@@ -193,6 +215,7 @@ jobs:
           # tests/git reads historical commit objects, a shallow clone makes
           # those 12 tests fail with a missing sha1
           persist-credentials: false
+          filter: blob:limit=128k
           fetch-depth: 0
 
       - uses: actions/download-artifact@v8.0.2

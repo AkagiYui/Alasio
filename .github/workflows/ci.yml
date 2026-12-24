@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: mini-test-${{ github.ref }}
+  group: mini-retry-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -24,6 +24,8 @@ env:
   GIT_CONFIG_VALUE_0: HTTP/1.1
   PYTHONUTF8: "1"
   PY38DEPS_INDEX: https://py38deps.github.io/py38deps/simple/
+  UV_HTTP_TIMEOUT: "900"
+  UV_CONCURRENT_DOWNLOADS: "4"
   UV_INDEX_STRATEGY: unsafe-best-match
 
 jobs:

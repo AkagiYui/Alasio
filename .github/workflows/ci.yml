@@ -51,7 +51,7 @@ env:
 jobs:
   speedup:
     name: speedup / ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.os == 'macos-15' && 'mac-mini' || matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -110,7 +110,7 @@ jobs:
   python-tests:
     name: py${{ matrix.python }} / ${{ matrix.os }}
     needs: speedup
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.os == 'macos-15' && 'mac-mini' || matrix.os }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -221,7 +221,7 @@ jobs:
   minimum:
     name: minimum / py${{ matrix.python }} / ${{ matrix.os }}
     needs: speedup
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.os == 'macos-15' && 'mac-mini' || matrix.os }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -489,7 +489,7 @@ jobs:
   webapp-package:
     name: webapp-package / ${{ matrix.platform }} ${{ matrix.arch }}
     needs: [wheel]
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner == 'macos-15' && 'mac-mini' || matrix.runner }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
